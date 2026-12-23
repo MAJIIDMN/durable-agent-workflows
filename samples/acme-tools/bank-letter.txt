@@ -1,0 +1,6 @@
+BANK CONFIRMATION LETTER
+Vendor reference: acme-tools
+Account holder: Acme Tools GmbH
+IBAN: DE89370400440532013000
+
+We confirm that the account above is held in the name of the company and is in good standing.

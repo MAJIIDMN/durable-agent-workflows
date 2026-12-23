@@ -1,0 +1,7 @@
+CERTIFICATE OF REGISTRATION
+Vendor reference: northwind-parts
+Legal name: Orvane Maritime Holdings Limited
+Registration number: HRB 77120
+Country: DE
+
+Trades as Northwind Parts. The legal name is on the demo sanctions list, so this vendor is blocked.

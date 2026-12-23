@@ -1,0 +1,11 @@
+# `make demo`: mock services on 127.0.0.1, sample documents, one minute to decide.
+tools:
+  documents: {impl: folder, params: {path: samples}}
+  llm: {impl: openai_compatible, params: {base_url: "http://127.0.0.1:18081", timeout: 10}}
+  screener: {impl: local_list, params: {path: data/sanctions.csv, threshold: 0.88}}
+  crm: {impl: http, params: {base_url: "http://127.0.0.1:18082"}}
+  erp: {impl: http, params: {base_url: "http://127.0.0.1:18083"}}
+  desk: {impl: http, params: {base_url: "http://127.0.0.1:18084"}}
+retry: {attempts: 5, first_wait: 0.5, factor: 2, max_wait: 30}
+approval: {timeout: 60, escalation_timeout: 600}
+engine: {database: runs/demo.sqlite, synchronous: full, concurrency: 50, poll: 0.5}

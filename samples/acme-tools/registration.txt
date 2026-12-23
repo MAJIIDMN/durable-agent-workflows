@@ -1,0 +1,7 @@
+CERTIFICATE OF REGISTRATION
+Vendor reference: acme-tools
+Legal name: Acme Tools GmbH
+Registration number: HRB 48213
+Country: DE
+
+Registered office: Beispielweg 4, Musterstadt. The company makes hand tools and sells them to retailers.
