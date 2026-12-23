@@ -1,0 +1,441 @@
+{
+  "environment": {
+    "date": "2026-12-23",
+    "python": "3.12.3",
+    "dbos": "3.9.0",
+    "cpus": 2,
+    "memory_mb": 836,
+    "load": 11.6
+  },
+  "plan": {
+    "seed": 7,
+    "runs": 200,
+    "arrive_within": 8.0,
+    "workers": 2,
+    "restart_after": 0.5,
+    "give_up_after": 150.0,
+    "sanctioned": 0.03,
+    "folder": "/dev/shm",
+    "max_stall": 1.0,
+    "attempts": 10,
+    "call_timeout": 3.0,
+    "retry": {
+      "attempts": 5,
+      "first_wait": 0.2,
+      "factor": 2.0,
+      "max_wait": 2.0
+    },
+    "engine": {
+      "database": "runs/engine.sqlite",
+      "synchronous": "full",
+      "concurrency": 200,
+      "threads": 8,
+      "poll": 0.25
+    },
+    "systems": {
+      "plain": {
+        "title": "Plain loop",
+        "kind": "plain",
+        "resubmit": false,
+        "keys": false
+      },
+      "restarted": {
+        "title": "+ resubmit lost runs",
+        "kind": "plain",
+        "resubmit": true,
+        "keys": false
+      },
+      "keyed": {
+        "title": "+ idempotency keys",
+        "kind": "plain",
+        "resubmit": true,
+        "keys": true
+      },
+      "durable": {
+        "title": "Durable workflow",
+        "kind": "durable",
+        "resubmit": false,
+        "keys": false
+      }
+    },
+    "scenarios": {
+      "calm": {
+        "title": "Nothing fails",
+        "kill_at": [],
+        "deploy_at": null,
+        "llm": {
+          "rate_limited": 0.0,
+          "server_error": 0.0,
+          "slow": 0.0,
+          "slow_for": 5.0,
+          "latency": 0.02,
+          "outage_at": null,
+          "outage_for": 0.0
+        },
+        "records": {
+          "refused": 0.0,
+          "unavailable": 0.0,
+          "lost_reply": 0.0,
+          "hang_for": 5.0
+        },
+        "reviewers": {
+          "delay": [
+            1.0,
+            4.0
+          ],
+          "reject": 0.1,
+          "late": 0.0,
+          "never": 0.0
+        },
+        "approval": {
+          "timeout": 120.0,
+          "escalation_timeout": 120.0
+        }
+      },
+      "worker_kill": {
+        "title": "Workers killed",
+        "kill_at": [
+          2.0,
+          4.0,
+          6.0
+        ],
+        "deploy_at": null,
+        "llm": {
+          "rate_limited": 0.0,
+          "server_error": 0.0,
+          "slow": 0.0,
+          "slow_for": 5.0,
+          "latency": 0.02,
+          "outage_at": null,
+          "outage_for": 0.0
+        },
+        "records": {
+          "refused": 0.0,
+          "unavailable": 0.0,
+          "lost_reply": 0.0,
+          "hang_for": 5.0
+        },
+        "reviewers": {
+          "delay": [
+            1.0,
+            4.0
+          ],
+          "reject": 0.1,
+          "late": 0.0,
+          "never": 0.0
+        },
+        "approval": {
+          "timeout": 120.0,
+          "escalation_timeout": 120.0
+        }
+      },
+      "llm_errors": {
+        "title": "Model errors and an outage",
+        "kill_at": [],
+        "deploy_at": null,
+        "llm": {
+          "rate_limited": 0.15,
+          "server_error": 0.05,
+          "slow": 0.02,
+          "slow_for": 5.0,
+          "latency": 0.02,
+          "outage_at": 3.0,
+          "outage_for": 6.0
+        },
+        "records": {
+          "refused": 0.0,
+          "unavailable": 0.0,
+          "lost_reply": 0.0,
+          "hang_for": 5.0
+        },
+        "reviewers": {
+          "delay": [
+            1.0,
+            4.0
+          ],
+          "reject": 0.1,
+          "late": 0.0,
+          "never": 0.0
+        },
+        "approval": {
+          "timeout": 120.0,
+          "escalation_timeout": 120.0
+        }
+      },
+      "service_faults": {
+        "title": "CRM and ERP faults",
+        "kill_at": [],
+        "deploy_at": null,
+        "llm": {
+          "rate_limited": 0.0,
+          "server_error": 0.0,
+          "slow": 0.0,
+          "slow_for": 5.0,
+          "latency": 0.02,
+          "outage_at": null,
+          "outage_for": 0.0
+        },
+        "records": {
+          "refused": 0.05,
+          "unavailable": 0.15,
+          "lost_reply": 0.05,
+          "hang_for": 5.0
+        },
+        "reviewers": {
+          "delay": [
+            1.0,
+            4.0
+          ],
+          "reject": 0.1,
+          "late": 0.0,
+          "never": 0.0
+        },
+        "approval": {
+          "timeout": 120.0,
+          "escalation_timeout": 120.0
+        }
+      },
+      "deploy": {
+        "title": "Deploy of a new release",
+        "kill_at": [],
+        "deploy_at": 5.0,
+        "llm": {
+          "rate_limited": 0.0,
+          "server_error": 0.0,
+          "slow": 0.0,
+          "slow_for": 5.0,
+          "latency": 0.02,
+          "outage_at": null,
+          "outage_for": 0.0
+        },
+        "records": {
+          "refused": 0.0,
+          "unavailable": 0.0,
+          "lost_reply": 0.0,
+          "hang_for": 5.0
+        },
+        "reviewers": {
+          "delay": [
+            1.0,
+            4.0
+          ],
+          "reject": 0.1,
+          "late": 0.0,
+          "never": 0.0
+        },
+        "approval": {
+          "timeout": 120.0,
+          "escalation_timeout": 120.0
+        }
+      },
+      "slow_reviewers": {
+        "title": "Late and absent reviewers",
+        "kill_at": [],
+        "deploy_at": null,
+        "llm": {
+          "rate_limited": 0.0,
+          "server_error": 0.0,
+          "slow": 0.0,
+          "slow_for": 5.0,
+          "latency": 0.02,
+          "outage_at": null,
+          "outage_for": 0.0
+        },
+        "records": {
+          "refused": 0.0,
+          "unavailable": 0.0,
+          "lost_reply": 0.0,
+          "hang_for": 5.0
+        },
+        "reviewers": {
+          "delay": [
+            1.0,
+            4.0
+          ],
+          "reject": 0.1,
+          "late": 0.2,
+          "never": 0.1
+        },
+        "approval": {
+          "timeout": 10.0,
+          "escalation_timeout": 10.0
+        }
+      }
+    }
+  },
+  "code_lines": {
+    "plain": 68,
+    "durable": 94,
+    "database": 71,
+    "store": 119
+  },
+  "results": {
+    "calm": {
+      "plain": {
+        "runs": 200,
+        "completed": 200,
+        "outcomes": {
+          "blocked": 4,
+          "onboarded": 177,
+          "rejected": 19
+        },
+        "duplicates": 0,
+        "orphans": 0,
+        "asked_again": 0,
+        "tokens_billed": 112652,
+        "tokens_wasted": 0,
+        "interrupted": 0,
+        "resumed": 0,
+        "recovery_p50": null,
+        "recovery_max": null,
+        "duration_p50": 2.77,
+        "duration_p95": 4.2,
+        "seconds": 12.3,
+        "longest_stall": 0.14,
+        "attempts": 4
+      },
+      "restarted": {
+        "runs": 200,
+        "completed": 200,
+        "outcomes": {
+          "blocked": 4,
+          "onboarded": 177,
+          "rejected": 19
+        },
+        "duplicates": 0,
+        "orphans": 0,
+        "asked_again": 0,
+        "tokens_billed": 112652,
+        "tokens_wasted": 0,
+        "interrupted": 0,
+        "resumed": 0,
+        "recovery_p50": null,
+        "recovery_max": null,
+        "duration_p50": 3.08,
+        "duration_p95": 5.35,
+        "seconds": 14.1,
+        "longest_stall": 0.23,
+        "attempts": 5
+      },
+      "keyed": {
+        "runs": 200,
+        "completed": 200,
+        "outcomes": {
+          "blocked": 4,
+          "onboarded": 177,
+          "rejected": 19
+        },
+        "duplicates": 0,
+        "orphans": 0,
+        "asked_again": 0,
+        "tokens_billed": 112652,
+        "tokens_wasted": 0,
+        "interrupted": 0,
+        "resumed": 0,
+        "recovery_p50": null,
+        "recovery_max": null,
+        "duration_p50": 2.61,
+        "duration_p95": 4.08,
+        "seconds": 11.9,
+        "longest_stall": 0.26,
+        "attempts": 2
+      },
+      "durable": {
+        "runs": 200,
+        "completed": 200,
+        "outcomes": {
+          "blocked": 4,
+          "onboarded": 177,
+          "rejected": 19
+        },
+        "duplicates": 0,
+        "orphans": 0,
+        "asked_again": 0,
+        "tokens_billed": 112652,
+        "tokens_wasted": 0,
+        "interrupted": 0,
+        "resumed": 0,
+        "recovery_p50": null,
+        "recovery_max": null,
+        "duration_p50": 16.08,
+        "duration_p95": 17.54,
+        "seconds": 25.4,
+        "longest_stall": 0.8,
+        "attempts": 7
+      }
+    },
+    "worker_kill": {
+      "plain": {
+        "runs": 200,
+        "completed": 93,
+        "outcomes": {
+          "blocked": 4,
+          "onboarded": 83,
+          "rejected": 6,
+          "unfinished": 107
+        },
+        "duplicates": 0,
+        "orphans": 1,
+        "asked_again": 0,
+        "tokens_billed": 100858,
+        "tokens_wasted": 48624,
+        "interrupted": 99,
+        "resumed": 0,
+        "recovery_p50": null,
+        "recovery_max": null,
+        "duration_p50": 2.99,
+        "duration_p95": 4.98,
+        "seconds": 12.8,
+        "longest_stall": 0.24,
+        "attempts": 1
+      },
+      "restarted": {
+        "runs": 200,
+        "completed": 199,
+        "outcomes": {
+          "blocked": 4,
+          "onboarded": 177,
+          "rejected": 19
+        },
+        "duplicates": 1,
+        "orphans": 0,
+        "asked_again": 92,
+        "tokens_billed": 167673,
+        "tokens_wasted": 55590,
+        "interrupted": 98,
+        "resumed": 98,
+        "recovery_p50": 2.32,
+        "recovery_max": 4.27,
+        "duration_p50": 5.16,
+        "duration_p95": 8.39,
+        "seconds": 13.8,
+        "longest_stall": 0.11,
+        "attempts": 1
+      },
+      "keyed": {
+        "runs": 200,
+        "completed": 200,
+        "outcomes": {
+          "blocked": 4,
+          "onboarded": 177,
+          "rejected": 19
+        },
+        "duplicates": 0,
+        "orphans": 0,
+        "asked_again": 108,
+        "tokens_billed": 174632,
+        "tokens_wasted": 61980,
+        "interrupted": 110,
+        "resumed": 110,
+        "recovery_p50": 1.32,
+        "recovery_max": 2.62,
+        "duration_p50": 3.66,
+        "duration_p95": 6.67,
+        "seconds": 12.2,
+        "longest_stall": 0.13,
+        "attempts": 1
+      },
+      "durable": null
+    }
+  }
+}
