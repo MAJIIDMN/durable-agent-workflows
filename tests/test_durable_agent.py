@@ -11,11 +11,13 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from typer.testing import CliRunner
 
 from onboarding.agents import durable
 from onboarding.agents.store import NoSuchRun, RunStore, waiting_for
+from onboarding.cli import app
 from onboarding.config import Engine, Settings
-from onboarding.core.errors import TransientError
+from onboarding.core.errors import PermanentError, TransientError
 from tests.fakes import FakeDesk, FakeRecords
 
 
@@ -164,8 +166,19 @@ def test_a_failed_run_continues_at_the_step_that_failed(bench: Bench):
     bench.model_down = False
     assert bench.store.retry(run_id) == failed.number
     assert bench.finish(run_id) == "onboarded"
-    with pytest.raises(ValueError, match="only a failed or cancelled run"):
+    with pytest.raises(PermanentError, match="only a failed or cancelled run"):
         bench.store.retry(run_id)
+
+
+def test_the_command_line_refuses_to_retry_a_finished_run_in_one_line(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+):
+    run_id = bench.store.start("V0001")
+    assert bench.finish(run_id) == "onboarded"
+    monkeypatch.setattr("onboarding.cli._store", lambda config: bench.store)
+    result = CliRunner().invoke(app, ["retry", run_id])
+    assert result.exit_code == 2
+    assert result.output.startswith("error: ")
 
 
 def test_a_new_release_keeps_the_path_of_runs_already_past_the_change(bench: Bench):

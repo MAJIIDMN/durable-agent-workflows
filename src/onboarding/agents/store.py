@@ -11,6 +11,7 @@ from dbos import DBOSClient, DBOSPortableJSONSerializer
 from onboarding.agents.database import open_database
 from onboarding.agents.durable import APP, DECISION, QUEUE, WORKFLOW
 from onboarding.config import Engine
+from onboarding.core.errors import PermanentError
 from onboarding.core.stages import Json
 from onboarding.tools.documents import check_vendor_id
 
@@ -101,7 +102,9 @@ class RunStore:
         """Run a failed run again from the step that failed, and return that step's number."""
         run = self.run(run_id)
         if run.status not in FINISHED or run.status == "SUCCESS":
-            raise ValueError(f"{run_id} is {run.status}; only a failed or cancelled run can retry")
+            raise PermanentError(
+                f"{run_id} is {run.status}; only a failed or cancelled run can retry"
+            )
         steps = self.steps(run_id)
         failed = [s.number for s in steps if s.error]
         at = failed[-1] if failed else max((s.number for s in steps), default=0) + 1
