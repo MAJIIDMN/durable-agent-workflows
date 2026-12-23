@@ -75,7 +75,7 @@ A run is completed when its outcome is right and the CRM and ERP hold exactly th
 - **Idempotency keys stop the duplicates** when a service stores a record and its answer is lost. Those faults left 24 duplicates without keys, and none with them.
 - **Keys alone did not survive the deploy.** Release 2 adds a field to the record. One run was submitted again and sent its old key with the new content, so the CRM refused it and the first record stayed behind as an orphan.
 - **The durable workflow completed every run in all six scenarios.** With killed workers it wasted 1% of the tokens and asked nobody twice. Its recovery is no faster than that of the resubmitted loop.
-- **It is slower in every scenario.** Its median run took 0.6 to 2.8 s longer than with idempotency keys, leaving out the first scenario. There the table shows 24.3 s, a delay that hit nearly all runs of that row. Eleven repeats of the row took 3.3 to 4.3 s against 2.5 s. The cause of the slow one is unknown, so expect such stalls.
+- **It is slower in every scenario.** Its median run took 0.6 to 2.8 s longer than with idempotency keys, leaving out the first scenario. There the table shows 24.3 s, a delay that hit nearly all runs of that row. Twelve repeats of the row took 3.3 to 4.3 s against 2.5 s. The cause of the slow one is unknown, so expect such stalls.
 
 With no faults, or with late reviewers only, all four systems complete every run and the plain loop is the fastest choice.
 
