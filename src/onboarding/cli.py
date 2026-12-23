@@ -13,10 +13,14 @@ import typer.core
 from pydantic import ValidationError
 
 from onboarding.config import Settings, load_settings
-from onboarding.core.errors import PermanentError, SettingsError
+from onboarding.core.errors import PermanentError, SettingsError, TransientError
 
-# Mistakes the user can fix: shown as one line. Anything else keeps its traceback.
-EXPECTED = (FileNotFoundError, LookupError, PermanentError, SettingsError, ValidationError)
+# Mistakes the user can fix and services that do not answer: shown as one line. Anything else
+# keeps its traceback.
+EXPECTED = (
+    *(FileNotFoundError, LookupError, PermanentError, SettingsError),
+    *(TransientError, ValidationError),
+)
 
 
 class _Commands(typer.core.TyperGroup):
