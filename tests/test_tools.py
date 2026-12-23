@@ -172,3 +172,12 @@ def test_the_sample_vendors_are_screened_as_their_files_say(
         return (await steps.screen(profile))["hit"]
 
     assert asyncio.run(screen()) is blocked
+
+
+@pytest.mark.parametrize(("bank_ok", "warned"), [(False, True), (True, False)])
+def test_the_reviewer_is_warned_about_a_bad_bank_account(
+    settings: Settings, bank_ok: bool, warned: bool
+):
+    profile = {"legal_name": "Acme Tools GmbH", "bank_ok": bank_ok}
+    memo = asyncio.run(Steps(settings.tools).assess(profile))
+    assert ("Warning: the bank account" in memo) is warned

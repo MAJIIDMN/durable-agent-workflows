@@ -54,7 +54,11 @@ class Steps:
         return int("".join(str(int(c, 36)) for c in account[4:] + account[:4])) % 97 == 1
 
     async def assess(self, profile: Json) -> str:
-        return await self.llm.complete(ASSESS, json.dumps(profile, sort_keys=True))
+        memo = await self.llm.complete(ASSESS, json.dumps(profile, sort_keys=True))
+        # Not left to the model: whoever approves has to see this.
+        if profile.get("bank_ok") is False:
+            memo += " Warning: the bank account number is missing or wrong."
+        return memo
 
     async def ask(self, run_id: str, kind: str, memo: str) -> None:
         await self.desk.ask(run_id, kind, memo)
