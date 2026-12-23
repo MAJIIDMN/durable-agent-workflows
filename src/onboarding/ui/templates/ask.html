@@ -1,0 +1,10 @@
+{% macro ask(run, question) %}
+<section class="ask">
+  <p><a href="/runs/{{ run.id }}">{{ run.vendor_id }}</a> needs a decision{% if question.kind == "escalation" %} and was escalated{% endif %}. Asked {{ question.since | clock }}.</p>
+  <p>{{ question.memo }}</p>
+  <form method="post" action="/runs/{{ run.id }}/decision">
+    <button name="answer" value="approve" aria-label="Approve {{ run.vendor_id }}">Approve</button>
+    <button name="answer" value="reject" aria-label="Reject {{ run.vendor_id }}">Reject</button>
+  </form>
+</section>
+{% endmacro %}

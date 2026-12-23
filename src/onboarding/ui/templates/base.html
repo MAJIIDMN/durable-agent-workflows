@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Vendor onboarding{% endblock %}</title>
+<style>
+:root { color-scheme: light dark; --line: light-dark(#d4d4cf, #44443f); --quiet: light-dark(#5b5b55, #b0b0a8);
+  --ask: light-dark(#fff4d6, #3a3015); --bad: light-dark(#a32014, #ff9d92); }
+body { font: 16px/1.5 system-ui, sans-serif; max-width: 62rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+h1 { font-size: 1.4rem; margin: 0 0 1rem; } h2 { font-size: 1.1rem; margin: 2rem 0 .5rem; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; vertical-align: top; padding: .45rem .75rem .45rem 0; border-bottom: 1px solid var(--line); }
+th { font-weight: 600; color: var(--quiet); } td.number { text-align: right; }
+code { overflow-wrap: anywhere; }
+.ask { background: var(--ask); padding: .75rem 1rem; margin: 0 0 .75rem; }
+.ask p { margin: 0 0 .5rem; }
+form { display: flex; gap: .5rem; } button { font: inherit; padding: .4rem 1rem; min-height: 2.75rem; cursor: pointer; }
+.quiet { color: var(--quiet); } .bad { color: var(--bad); }
+a:focus-visible, button:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+</style>
+</head>
+<body>
+{% block body %}{% endblock %}
+</body>
+</html>

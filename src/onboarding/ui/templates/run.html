@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "ask.html" import ask %}
+{% block title %}{{ run.vendor_id }}{% endblock %}
+{% block body %}
+<p><a href="/">All runs</a> · <a href="/runs/{{ run.id }}">Refresh</a></p>
+<h1>{{ run.vendor_id }}: {{ run.outcome or run.status | lower }}</h1>
+{% if run.error %}<p class="bad">{{ run.error }}</p>{% endif %}
+{% if question %}{{ ask(run, question) }}{% endif %}
+<h2>Stored steps</h2>
+<div class="scroll"><table>
+<thead><tr><th>No.</th><th>Step</th><th>Finished</th><th>Took</th><th>Result</th></tr></thead>
+<tbody>
+{% for step in steps %}
+<tr>
+  <td>{{ step.number }}</td>
+  <td>{{ step.name }}</td>
+  <td>{{ step.ended | clock }}</td>
+  <td>{% if step.started and step.ended %}{{ "%.2f" | format(step.ended - step.started) }} s{% endif %}</td>
+  <td>{% if step.error %}<span class="bad">{{ step.error }}</span>{% elif step.output is not none %}<code>{{ step.output | string | truncate(300) }}</code>{% endif %}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table></div>
+{% endblock %}

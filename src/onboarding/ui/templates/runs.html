@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "ask.html" import ask %}
+{% block body %}
+<h1>Vendor onboarding</h1>
+<p><a href="/">Refresh</a></p>
+<h2>Waiting for a decision</h2>
+{% for run, question in waiting %}{{ ask(run, question) }}{% else %}<p class="quiet">Nothing is waiting.</p>{% endfor %}
+<h2>Runs</h2>
+{% if runs %}
+<div class="scroll"><table>
+<thead><tr><th>Vendor</th><th>Status</th><th>Outcome</th><th>Worker</th><th>Started</th><th>Finished</th></tr></thead>
+<tbody>
+{% for run in runs %}
+<tr>
+  <td><a href="/runs/{{ run.id }}">{{ run.vendor_id }}</a></td>
+  <td{% if run.error %} class="bad"{% endif %}>{{ run.status | lower }}</td>
+  <td>{{ run.outcome or "" }}</td>
+  <td>{{ run.worker or "" }}</td>
+  <td>{{ run.created | clock }}</td>
+  <td>{{ run.completed | clock }}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table></div>
+{% else %}
+<p class="quiet">No runs yet. Start one with <code>uv run durable-agent start acme-tools</code>.</p>
+{% endif %}
+{% endblock %}
