@@ -104,6 +104,9 @@ def markdown(plan: Plan, results: dict[str, dict[str, Any]], env: dict[str, Any]
         f"{env['python']}, DBOS {env['dbos']}, {env['cpus']} CPUs, {env['memory_mb']} MB of memory, "
         f"load average {env['load']}.",
         "",
+        f"Runs start over {plan.arrive_within:g} s. Reviewers answer after "
+        "{:g} to {:g} s.".format(*next(iter(plan.scenarios.values())).reviewers.delay),
+        "",
         _stalls(plan, results),
     ]
     for name, by_system in results.items():

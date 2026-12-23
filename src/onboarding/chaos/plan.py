@@ -15,7 +15,7 @@ from onboarding.services.faults import LlmFaults, RecordFaults
 
 
 class Reviewers(Strict):
-    delay: tuple[float, float] = Field((0.2, 0.8), description="Seconds to answer, from and to.")
+    delay: tuple[float, float] = Field((1, 4), description="Seconds to answer, from and to.")
     reject: float = Field(0.1, ge=0, le=1)
     late: float = Field(0, ge=0, le=1, description="Share that answers only the escalation.")
     never: float = Field(0, ge=0, le=1, description="Share that nobody ever answers.")
