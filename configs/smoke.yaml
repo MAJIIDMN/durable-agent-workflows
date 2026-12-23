@@ -1,0 +1,13 @@
+# `make smoke`: the same experiment, small enough for CI.
+extends: chaos.yaml
+runs: 12
+arrive_within: 2
+give_up_after: 60
+scenarios:
+  calm: null
+  llm_errors: null
+  slow_reviewers: null
+  worker_kill:
+    kill_at: [1.5]
+  deploy:
+    deploy_at: 1.5

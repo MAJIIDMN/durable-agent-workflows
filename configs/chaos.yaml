@@ -1,0 +1,52 @@
+# `make chaos`: every system meets every scenario. Same vendors, same faults, same reviewers.
+seed: 7
+runs: 200
+arrive_within: 8
+workers: 2
+restart_after: 0.5
+give_up_after: 150
+call_timeout: 3
+max_stall: 1
+attempts: 10
+# Memory instead of a disk: a busy disk would blur the timings. SIGKILL loses nothing either way.
+folder: /dev/shm
+sanctioned: 0.03
+retry: {attempts: 5, first_wait: 0.2, factor: 2, max_wait: 2}
+engine: {synchronous: full, concurrency: 200, poll: 0.25}
+
+systems:
+  plain:
+    title: Plain loop
+    kind: plain
+  restarted:
+    title: "+ resubmit lost runs"
+    kind: plain
+    resubmit: true
+  keyed:
+    title: "+ idempotency keys"
+    kind: plain
+    resubmit: true
+    keys: true
+  durable:
+    title: Durable workflow
+    kind: durable
+
+scenarios:
+  calm:
+    title: Nothing fails
+  worker_kill:
+    title: Workers killed
+    kill_at: [2, 4, 6]
+  llm_errors:
+    title: Model errors and an outage
+    llm: {rate_limited: 0.15, server_error: 0.05, slow: 0.02, slow_for: 5, outage_at: 3, outage_for: 6}
+  service_faults:
+    title: CRM and ERP faults
+    records: {refused: 0.05, unavailable: 0.15, lost_reply: 0.05, hang_for: 5}
+  deploy:
+    title: Deploy of a new release
+    deploy_at: 5
+  slow_reviewers:
+    title: Late and absent reviewers
+    reviewers: {late: 0.2, never: 0.1}
+    approval: {timeout: 10, escalation_timeout: 10}
