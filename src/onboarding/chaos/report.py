@@ -66,7 +66,9 @@ def _seconds(value: float | None) -> str:
     return "n/a" if value is None else f"{value:.1f} s"
 
 
-def _row(title: str, r: dict[str, Any]) -> str:
+def _row(title: str, r: dict[str, Any] | None) -> str:
+    if r is None:
+        return f"| {title} | not measured, the machine froze |" + " |" * (len(COLUMNS) - 1)
     share = r["tokens_wasted"] / r["tokens_billed"] if r["tokens_billed"] else 0
     recovery = "n/a"
     if r["interrupted"]:
@@ -87,7 +89,9 @@ def _row(title: str, r: dict[str, Any]) -> str:
 
 
 def _stalls(plan: Plan, results: dict[str, dict[str, Any]]) -> str:
-    rows = [r for by_system in results.values() for r in by_system.values()]
+    rows = [r for by_system in results.values() for r in by_system.values() if r]
+    if not rows:
+        return "The machine froze in every row, so nothing was measured."
     repeats = sum(r["attempts"] - 1 for r in rows)
     longest = max(r["longest_stall"] for r in rows)
     return (
@@ -127,6 +131,30 @@ def markdown(plan: Plan, results: dict[str, dict[str, Any]], env: dict[str, Any]
         "",
     ]
     return "\n".join(out)
+
+
+def measured(plan: Plan, folder: Path) -> dict[str, dict[str, Any]]:
+    """Rows of an earlier, interrupted run that used the same settings and engine."""
+    path = folder / "chaos.json"
+    if not path.is_file():
+        return {}
+    old = json.loads(path.read_text())
+    same = ("systems", "scenarios")
+    now = plan.model_dump(mode="json")
+    if {k: v for k, v in old["plan"].items() if k not in same} != {
+        k: v for k, v in now.items() if k not in same
+    } or old["environment"]["dbos"] != version("dbos"):
+        return {}
+    return {
+        name: {
+            key: row
+            for key, row in by_system.items()
+            if row
+            and now["systems"].get(key) == old["plan"]["systems"][key]
+            and now["scenarios"].get(name) == old["plan"]["scenarios"][name]
+        }
+        for name, by_system in old["results"].items()
+    }
 
 
 def write(plan: Plan, results: dict[str, dict[str, Any]], folder: Path) -> Path:

@@ -30,7 +30,7 @@ smoke:            ## a small failure experiment, offline; fails if the durable a
 	$(RUN) durable-agent chaos -c configs/smoke.yaml --out runs/smoke
 
 chaos:            ## the full experiment behind the README; writes reports/chaos.json and chaos.md
-	$(RUN) durable-agent chaos --out reports
+	$(RUN) durable-agent chaos --out reports --resume
 
 clean:            ## remove run outputs and the demo database
 	rm -rf runs

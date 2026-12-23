@@ -52,7 +52,7 @@ class Plan(Strict):
     max_stall: float = Field(
         1, gt=0, description="A row starts over when the machine froze for longer than this."
     )
-    attempts: int = Field(10, ge=1, description="The last attempt counts, frozen or not.")
+    attempts: int = Field(10, ge=1, description="Frozen this often, a row has no result.")
     call_timeout: float = Field(3, gt=0, description="Seconds the agent waits for an answer.")
     retry: Retry = Retry()
     engine: Engine = Engine()

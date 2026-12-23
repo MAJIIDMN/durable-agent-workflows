@@ -12,7 +12,7 @@ The mock model, CRM, ERP and review desk run in the experiment's process and kee
 
 Tokens are wasted when a prompt was billed more than once, or when it belongs to a run that did not complete. The fake model bills answers that nobody waited for, as real providers do when a client gives up.
 
-The experiment also measures how long its own process was kept from running. If that exceeds one second, the attempt is thrown away on the spot, before its result is known, and the row starts over. The report counts these attempts. On a machine that swaps, calls time out that no scenario asked for.
+The experiment also measures how long its own process was kept from running. If that exceeds one second, the attempt is thrown away on the spot, before its result is known, and the row starts over. The report counts these attempts. After ten of them the row is reported as not measured. On a machine that swaps, calls time out that no scenario asked for.
 
 ## Consequences
 

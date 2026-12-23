@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import math
 import time
 from pathlib import Path
 from typing import Any
@@ -101,25 +100,21 @@ def test_a_typo_in_a_name_lists_the_choices(plan: Plan):
         plan.pick(["durabel"], None)
 
 
-def test_a_row_starts_over_when_the_machine_froze(plan: Plan, monkeypatch: pytest.MonkeyPatch):
-    limits: list[float] = []
-    calm_after = 3
+@pytest.mark.parametrize(("freezes", "row"), [(2, {"completed": 1, "attempts": 3}), (99, None)])
+def test_a_row_starts_over_when_the_machine_froze(
+    plan: Plan, monkeypatch: pytest.MonkeyPatch, freezes: int, row: dict[str, int] | None
+):
+    left = [experiment.Frozen()] * freezes
 
-    async def once(*args: Any) -> dict[str, int]:
-        limits.append(args[-1])
-        if len(limits) < calm_after and args[-1] < math.inf:
-            raise experiment.Frozen
+    async def once(*_: Any) -> dict[str, int]:
+        if left:
+            raise left.pop()
         return {"completed": 1}
 
     monkeypatch.setattr(experiment, "_run_once", once)
     monkeypatch.setattr(experiment, "PAUSE", 0)
-    row = (plan, plan.systems["plain"], plan.scenarios["calm"])
-    assert asyncio.run(run_experiment(*row)) == {"completed": 1, "attempts": 3}
-
-    limits.clear()
-    calm_after = 100
-    assert asyncio.run(run_experiment(*row))["attempts"] == plan.attempts
-    assert limits == [plan.max_stall] * (plan.attempts - 1) + [math.inf]
+    found = asyncio.run(run_experiment(plan, plan.systems["plain"], plan.scenarios["calm"]))
+    assert found == row
 
 
 def test_a_freeze_ends_the_work_at_once():
@@ -134,13 +129,14 @@ def test_a_freeze_ends_the_work_at_once():
 
 
 @pytest.fixture(scope="module")
-def killed(plan: Plan) -> tuple[Plan, dict[str, dict[str, object]]]:
+def killed() -> dict[str, dict[str, Any]]:
     """Both workers are killed while every run waits for its reviewer."""
     small = load_plan(
         "configs/chaos.yaml",
         [
             "runs=6",
-            "attempts=1",
+            "max_stall=20",
+            "call_timeout=30",
             "arrive_within=0.2",
             "sanctioned=0",
             "give_up_after=60",
@@ -150,16 +146,14 @@ def killed(plan: Plan) -> tuple[Plan, dict[str, dict[str, object]]]:
         ],
     ).pick(["plain", "restarted", "durable"], ["worker_kill"])
     scenario = small.scenarios["worker_kill"]
-    results = {
+    return {
         name: asyncio.run(run_experiment(small, system, scenario))
         for name, system in small.systems.items()
     }
-    return small, {"worker_kill": results}
 
 
-def test_killed_workers(killed: tuple[Plan, dict[str, dict[str, dict[str, object]]]]):
-    results = killed[1]["worker_kill"]
-    plain, restarted, durable = (results[k] for k in ("plain", "restarted", "durable"))
+def test_killed_workers(killed: dict[str, dict[str, Any]]):
+    plain, restarted, durable = (killed[k] for k in ("plain", "restarted", "durable"))
     assert plain["completed"] == 0
     assert plain["resumed"] == 0
 
@@ -173,14 +167,42 @@ def test_killed_workers(killed: tuple[Plan, dict[str, dict[str, dict[str, object
     assert durable["tokens_wasted"] == 0
 
 
-def test_the_report_holds_the_table_and_the_raw_numbers(killed, tmp_path: Path):
-    path = report.write(*killed, tmp_path)
-    text = path.read_text()
+@pytest.fixture
+def rows() -> dict[str, dict[str, Any]]:
+    """What three systems might leave behind. The durable one was never measured."""
+    row = {
+        **dict(runs=6, completed=6, duplicates=0, orphans=0, asked_again=0),
+        **dict(tokens_billed=1000, tokens_wasted=250, interrupted=4, resumed=4),
+        **dict(recovery_p50=1.24, recovery_max=2, duration_p50=3, duration_p95=4),
+        **dict(attempts=1, longest_stall=0.1),
+    }
+    lost = row | {"completed": 2, "resumed": 0, "recovery_p50": None, "recovery_max": None}
+    return {"worker_kill": {"plain": lost, "restarted": row | {"attempts": 3}, "durable": None}}
+
+
+def test_the_report_holds_the_tables_and_the_raw_numbers(plan: Plan, rows, tmp_path: Path):
+    text = report.write(plan, rows, tmp_path).read_text()
     assert "## Workers killed" in text
-    assert "6 of 6 never resumed" in text
+    assert "| Plain loop | 2/6 (33.3%) |" in text
+    assert "4 of 4 never resumed" in text
+    assert "250 (25.0%) | 1.2 s / 2.0 s |" in text
+    assert "That happened 2 times." in text
+    assert "| Durable workflow | not measured, the machine froze |" in text
     data = json.loads((tmp_path / "chaos.json").read_text())
-    assert data["results"]["worker_kill"]["durable"]["completed"] == 6
-    assert data["plan"]["runs"] == 6
+    assert data["results"] == rows
+    assert data["plan"]["seed"] == plan.seed
+
+
+def test_an_interrupted_run_resumes_with_the_rows_it_has(plan: Plan, rows, tmp_path: Path):
+    assert report.measured(plan, tmp_path) == {}
+    report.write(plan, rows, tmp_path)
+
+    assert report.measured(plan, tmp_path)["worker_kill"].keys() == {"plain", "restarted"}
+    other = plan.model_copy(update={"seed": plan.seed + 1})
+    assert report.measured(other, tmp_path) == {}
+    kills = plan.scenarios["worker_kill"].model_copy(update={"kill_at": [1]})
+    other = plan.model_copy(update={"scenarios": plan.scenarios | {"worker_kill": kills}})
+    assert report.measured(other, tmp_path) == {"worker_kill": {}}
 
 
 def test_code_lines_skip_comments_blanks_and_docstrings(tmp_path: Path):

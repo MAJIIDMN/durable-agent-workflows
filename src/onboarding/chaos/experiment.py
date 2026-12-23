@@ -88,25 +88,24 @@ def build(system: System, settings: Settings, workers: int) -> Fleet:
     return PlainFleet(settings, workers, resubmit=system.resubmit, keys=system.keys)
 
 
-async def run_experiment(plan: Plan, system: System, scenario: Scenario) -> dict[str, Any]:
+async def run_experiment(plan: Plan, system: System, scenario: Scenario) -> dict[str, Any] | None:
     """Starts over when the machine froze for longer than `max_stall`, before any result is known.
 
-    A frozen machine makes calls time out that no scenario asked for.
+    A frozen machine makes calls time out that no scenario asked for. If every attempt froze,
+    there is no result.
     """
     # A full collection reads the whole heap, which freezes a machine that swaps.
     gc.collect()
     gc.freeze()
-    for attempt in range(1, plan.attempts):
+    for attempt in range(1, plan.attempts + 1):
         try:
-            return await _run_once(plan, system, scenario, plan.max_stall) | {"attempts": attempt}
+            return await _run_once(plan, system, scenario) | {"attempts": attempt}
         except Frozen:
             await asyncio.sleep(PAUSE)
-    return await _run_once(plan, system, scenario, math.inf) | {"attempts": plan.attempts}
+    return None
 
 
-async def _run_once(
-    plan: Plan, system: System, scenario: Scenario, max_stall: float
-) -> dict[str, Any]:
+async def _run_once(plan: Plan, system: System, scenario: Scenario) -> dict[str, Any]:
     world = World(plan, scenario)
     vendors = draw_vendors(plan, scenario, lambda v: refuses(plan.seed, scenario.records, v))
     by_run = {f"onboard-{v.id}": v for v in vendors}
@@ -118,7 +117,8 @@ async def _run_once(
             fleet = build(system, settings, plan.workers)
             try:
                 await fleet.start()
-                stalls = await _watched(_drive(plan, scenario, world, fleet, by_run), max_stall)
+                work = _drive(plan, scenario, world, fleet, by_run)
+                stalls = await _watched(work, plan.max_stall)
                 took = world.clock.now()
             finally:
                 await fleet.close()
@@ -186,12 +186,15 @@ async def _drive(
         if scenario.deploy_at is not None:
             spawn(at(scenario.deploy_at, replace, fleet.names, 2))
 
-        while clock.now() < plan.give_up_after:
-            await asyncio.sleep(LOOK_EVERY)
-            await fleet.look()
-            if len(fleet.runs) == plan.runs and all(r.settled for r in fleet.runs.values()):
-                break
-        world.desk.on_ask = None
+        try:
+            while clock.now() < plan.give_up_after:
+                await asyncio.sleep(LOOK_EVERY)
+                await fleet.look()
+                if len(fleet.runs) == plan.runs and all(r.settled for r in fleet.runs.values()):
+                    break
+        finally:
+            # Requests still arrive while an abandoned attempt winds down.
+            world.desk.on_ask = None
         for task in started:
             task.cancel()
 

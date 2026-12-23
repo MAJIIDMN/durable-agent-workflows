@@ -148,6 +148,7 @@ def chaos(
     system: list[str] = typer.Option(None, help="Only this system. Repeat for more."),
     scenario: list[str] = typer.Option(None, help="Only this scenario. Repeat for more."),
     out: Path = typer.Option(Path("runs/chaos"), help="Folder for chaos.json and chaos.md."),
+    resume: bool = typer.Option(False, help="Keep rows that --out already has for these settings."),
 ) -> None:
     """Run every system through every scenario and write a report."""
     from onboarding.chaos import report
@@ -155,22 +156,28 @@ def chaos(
     from onboarding.chaos.plan import load_plan
 
     plan = load_plan(config, override).pick(system, scenario)
+    earlier = report.measured(plan, out) if resume else {}
     results: dict[str, dict[str, Any]] = {}
-    broken = []
+    broken, path = [], out
     for name, sc in plan.scenarios.items():
         results[name] = {}
         for key, sy in plan.systems.items():
-            r = results[name][key] = asyncio.run(run_experiment(plan, sy, sc))
+            r = earlier.get(name, {}).get(key) or asyncio.run(run_experiment(plan, sy, sc))
+            results[name][key] = r
+            path = report.write(plan, results, out)
+            if r is None:
+                typer.echo(f"{name:16} {key:10} not measured, the machine froze")
+                broken.append(f"{name}/{key}")
+                continue
             typer.echo(
                 f"{name:16} {key:10} {r['completed']:4}/{r['runs']} completed, "
                 f"{r['duplicates']} duplicates, {r['tokens_wasted']} tokens wasted, {r['seconds']} s"
             )
             if sy.kind == "durable" and (r["completed"] < r["runs"] or r["duplicates"]):
-                broken.append(name)
-        path = report.write(plan, results, out)
+                broken.append(f"{name}/{key}")
     typer.echo(f"wrote {path}")
     if broken:
-        typer.echo(f"error: the durable agent failed in {', '.join(broken)}", err=True)
+        typer.echo(f"error: no result or a failed durable agent in {', '.join(broken)}", err=True)
         raise typer.Exit(1)
 
 
