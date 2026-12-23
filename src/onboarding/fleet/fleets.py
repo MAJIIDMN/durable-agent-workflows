@@ -47,6 +47,8 @@ class Fleet:
         self._processes: dict[str, Any] = {}
         self._pipes: dict[str, Connection] = {}
         self._ready: dict[str, asyncio.Event] = {}
+        # Killed on purpose and not started again yet.
+        self._down: set[str] = set()
 
     def _target(self) -> tuple[Callable[..., None], tuple[Any, ...]]:
         raise NotImplementedError
@@ -68,7 +70,7 @@ class Fleet:
         for name in names:
             await self._spawn(name)
         for name in names:
-            while not self._ready[name].is_set():
+            while not self._ready[name].is_set() and name not in self._down:
                 if not self.alive(name):
                     raise RuntimeError(f"{name} stopped while starting")
                 await asyncio.sleep(0.02)
@@ -84,6 +86,7 @@ class Fleet:
         await asyncio.to_thread(process.start)
         theirs.close()
         self._processes[name], self._pipes[name] = process, ours
+        self._down.discard(name)
         asyncio.get_running_loop().add_reader(ours.fileno(), self._read, name, ours)
 
     def _read(self, name: str, pipe: Connection) -> None:
@@ -107,6 +110,7 @@ class Fleet:
             for run_id, run in self.runs.items()
             if not run.settled and run.started and run.started[-1][1] == name
         ]
+        self._down.add(name)
         self._processes[name].kill()
         await asyncio.to_thread(self._processes[name].join)
         self._lost(name)
